@@ -124,6 +124,11 @@ else
 fi
 # nb <branch>: update main and start a new branch from it
 alias nb='git switch main && git pull && git switch -c '
+{{- if and (eq .chezmoi.os "linux") (contains "microsoft" (lower .chezmoi.kernel.osrelease)) }}
+
+# WSL: start <path> opens a file or folder (default: here) the Windows way
+start() { /mnt/c/Windows/explorer.exe "$(wslpath -w "${1:-.}")"; }
+{{- end }}
 
 # fzf: Ctrl-T inserts a file, Alt-C cds, and Ctrl-R searches history where
 # atuin (below) doesn't take it; file lists come from fd, so .gitignored
