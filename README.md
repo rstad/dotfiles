@@ -111,9 +111,10 @@ Before:
 - Homebrew, and WezTerm or the zellij terminal.
 - 1Password desktop, signed in, with Settings → Developer → "Use the SSH
   agent" on.
-- `~/.config/1Password/ssh/agent.toml` listing the work key first.
-  Otherwise the agent offers the personal key first, GitHub logs you in as
-  the personal account, and work repos fail.
+- No need to write `~/.config/1Password/ssh/agent.toml` by hand: the work
+  layer installs one listing the work key first on each apply. Without it
+  the agent may offer the personal key first, GitHub logs you in as the
+  personal account, and work repos fail.
 - Tailscale is optional. A work laptop isn't on the personal tailnet, so
   `~/.ssh/config` jumps through west to reach tailnet-only hosts.
 
@@ -132,8 +133,9 @@ After:
 ### Work WSL
 
 Before, on Windows:
-- 1Password with the SSH agent turned on, and `agent.toml` listing the work
-  key first (`%LOCALAPPDATA%\1Password\config\ssh\`).
+- 1Password with the SSH agent turned on. The work layer installs its
+  `agent.toml` (work key first) in `%LOCALAPPDATA%\1Password\config\ssh\`
+  on each apply.
 - `winget install albertony.npiperelay`, then restart the terminal.
 - WezTerm. Its config is copied to the Windows home on each apply.
 

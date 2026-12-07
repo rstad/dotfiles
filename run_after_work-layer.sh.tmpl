@@ -2,8 +2,9 @@
        work repo, cloned by hand to ~/.config/dotfiles-work, over these
        dotfiles: .zshrc sources its zshrc and .gitconfig includes its
        gitconfig-darwin or gitconfig-wsl. The repo's name stays out of this
-       public repo. On every apply this pulls it; it never deletes anything,
-       and a failed pull only warns. Elsewhere the script is empty and skipped. */ -}}
+       public repo. On every apply this pulls it and installs its 1Password
+       agent.toml; it never deletes anything, and a failed pull only warns.
+       Elsewhere the script is empty and skipped. */ -}}
 {{- $wsl := and (eq .chezmoi.os "linux") (contains "microsoft" (lower .chezmoi.kernel.osrelease)) -}}
 {{- if and (not .personal) (or (eq .chezmoi.os "darwin") $wsl) -}}
 #!/bin/sh
@@ -13,5 +14,30 @@ if [ ! -d "$dir/.git" ]; then
     exit 0
 fi
 git -C "$dir" pull --ff-only --quiet || echo "work layer: pull failed in $dir, using what's there" >&2
+
+# 1Password's SSH agent offers keys in the order agent.toml lists them. The
+# work layer's copy puts the work key first, so plain github.com logs in as
+# the work account (personal repos go through github-personal regardless).
+# A hand-written agent.toml is saved once as agent.toml.pre-dotfiles.
+src="$dir/1password/agent.toml"
+[ -f "$src" ] || exit 0
+{{- if $wsl }}
+la=$(cd /mnt/c && cmd.exe /c 'echo %LOCALAPPDATA%' 2>/dev/null | tr -d '\r')
+case $la in
+    '' | %*) echo "work layer: could not find %LOCALAPPDATA%, skipping agent.toml" >&2; exit 0 ;;
+esac
+dest="$(wslpath "$la")/1Password/config/ssh/agent.toml"
+{{- else }}
+dest="$HOME/.config/1Password/ssh/agent.toml"
+{{- end }}
+if ! cmp -s "$src" "$dest"; then
+    mkdir -p "$(dirname "$dest")"
+    if [ -f "$dest" ] && ! grep -q 'Managed by the work dotfiles layer' "$dest"; then
+        cp "$dest" "$dest.pre-dotfiles"
+        echo "work layer: saved the old agent.toml as $dest.pre-dotfiles" >&2
+    fi
+    cp "$src" "$dest"
+    echo "work layer: installed agent.toml at $dest" >&2
+fi
 exit 0
 {{- end }}
